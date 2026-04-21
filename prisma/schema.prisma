@@ -1,0 +1,66 @@
+// prisma/schema.prisma
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  previewFeatures = []
+  moduleFormat    = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Auth {
+  id         String       @id @default(uuid())
+  name       String
+  email      String       @unique
+  password   String
+  createdAt  DateTime     @default(now())
+
+  tasks      Task[]
+  sharedWith TaskShares[] @relation("SharedWithUser")
+  sharedBy   TaskShares[] @relation("SharedByUser")
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  title       String
+  description String?
+  dueDate     DateTime?
+  deletedAt   DateTime?
+
+  status      Status    @default(PENDING)
+  priority    Priority  @default(MEDIUM)
+
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  userId      String
+  user        Auth      @relation(fields: [userId], references: [id])
+
+  taskShares  TaskShares[]
+}
+
+model TaskShares {
+  id               String   @id @default(uuid())
+  taskId           String
+  sharedWithUserId String
+  sharedByUserId   String
+  createdAt        DateTime @default(now())
+
+  task           Task @relation(fields: [taskId], references: [id])
+  sharedWithUser Auth @relation("SharedWithUser", fields: [sharedWithUserId], references: [id])
+  sharedByUser   Auth @relation("SharedByUser", fields: [sharedByUserId], references: [id])
+}
+
+enum Status {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+}
